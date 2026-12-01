@@ -141,7 +141,7 @@ def test_load_repo_validation_error(monkeypatch, tmp_path):
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(pydantic.ValidationError):
+    with pytest.raises(ValidationError):
         load({})
 
 
@@ -166,5 +166,5 @@ def test_dump_repo_validation_error(tmp_path):
         id="1", name="Jan", surname="Novak", born=1800, sex="m", club=club
     )
     out_file = tmp_path / "output-athletes.yaml"
-    with pytest.raises(pydantic.ValidationError):
+    with pytest.raises(ValidationError):
         dump([athlete], out_file)

@@ -108,8 +108,7 @@ def load() -> Event:
     try:
         validated = pydantic.TypeAdapter(EventModel).validate_python(raw)
     except pydantic.ValidationError as e:
-        print(e.errors())
-        raise
+        raise ValidationError(str(e)) from e
     else:
         interval = None
         if validated.interval:

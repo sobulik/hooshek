@@ -414,9 +414,13 @@ def export_slcr():
     hooshek.persistence.json.dump(slcr, "slcr-export.json")
 
 
-if __name__ == "__main__":
+def main() -> None:
     try:
         app()
     except hooshek.exceptions.HooshekError as e:
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=1)
+
+
+if __name__ == "__main__":
+    main()

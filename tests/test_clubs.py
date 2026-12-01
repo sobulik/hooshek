@@ -106,5 +106,5 @@ def test_load_repo_validation_error(monkeypatch, tmp_path):
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(pydantic.ValidationError):
+    with pytest.raises(ValidationError):
         load()

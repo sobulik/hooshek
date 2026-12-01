@@ -57,8 +57,7 @@ def load(clubs: dict[str, Club]) -> list[Athlete]:
     try:
         validated = AthletesModel(**raw)
     except pydantic.ValidationError as e:
-        print(e.errors())
-        raise
+        raise ValidationError(str(e)) from e
     else:
         athletes = []
         for a in validated.athletes:
@@ -82,22 +81,21 @@ def load(clubs: dict[str, Club]) -> list[Athlete]:
 def dump(athletes, filename):
     """write athletes"""
     athlete_models = []
-    for athlete in athletes:
-        athlete_models.append(
-            AthleteModel(
-                id=athlete.id,
-                name=athlete.name,
-                surname=athlete.surname,
-                born=athlete.born,
-                sex=athlete.sex,
-                club=athlete.club.id if athlete.club is not None else None,
-            )
-        )
-
     try:
+        for athlete in athletes:
+            athlete_models.append(
+                AthleteModel(
+                    id=athlete.id,
+                    name=athlete.name,
+                    surname=athlete.surname,
+                    born=athlete.born,
+                    sex=athlete.sex,
+                    club=athlete.club.id if athlete.club is not None else None,
+                )
+            )
+
         validated = AthletesModel(version="1.0", athletes=athlete_models)
     except pydantic.ValidationError as e:
-        print(e.errors())
-        raise
+        raise ValidationError(str(e)) from e
     else:
         yaml.dump(validated.model_dump(exclude_none=True), filename)

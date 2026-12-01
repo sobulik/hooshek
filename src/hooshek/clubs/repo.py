@@ -54,5 +54,4 @@ def load() -> dict[str, Club]:
         validated = ClubsModel(**raw)
         return {club.id: Club(**club.model_dump()) for club in validated.clubs}
     except pydantic.ValidationError as e:
-        print(e.errors())
-        raise
+        raise ValidationError(str(e)) from e

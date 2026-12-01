@@ -36,4 +36,4 @@ requires = ["uv_build >= 0.13.4, <0.14"]
 build-backend = "uv_build"
 
 [project.scripts]
-hooshek = "hooshek.cli:app"
+hooshek = "hooshek.cli:main"
