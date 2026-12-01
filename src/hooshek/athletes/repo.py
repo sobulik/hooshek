@@ -4,6 +4,7 @@ import typing
 import pydantic
 
 from ..clubs.club import Club
+from ..exceptions import ValidationError
 from ..persistence import yaml
 from .athlete import Athlete
 
@@ -33,7 +34,7 @@ class AthletesModel(pydantic.BaseModel):
         )
         for athlete_id, count in idCounter.items():
             if athlete_id != "0" and count > 1:
-                raise ValueError(
+                raise ValidationError(
                     f"Athletes file athlete id {athlete_id} defined {count} times"
                 )
         return self
@@ -46,7 +47,7 @@ class AthletesModel(pydantic.BaseModel):
         )
         for athlete, count in uniqueCounter.items():
             if count > 1:
-                raise ValueError(f"Athlete {athlete} defined {count} times")
+                raise ValidationError(f"Athlete {athlete} defined {count} times")
         return self
 
 
@@ -56,8 +57,7 @@ def load(clubs: dict[str, Club]) -> list[Athlete]:
     try:
         validated = AthletesModel(**raw)
     except pydantic.ValidationError as e:
-        print(e.errors())
-        raise
+        raise ValidationError(str(e)) from e
     else:
         athletes = []
         for a in validated.athletes:
@@ -69,7 +69,7 @@ def load(clubs: dict[str, Club]) -> list[Athlete]:
                 if a.club in clubs:
                     club = clubs[a.club]
                 else:
-                    raise ValueError(
+                    raise ValidationError(
                         f"Club {a.club} of athlete {a.surname} not defined in clubs"
                     )
             athlete["club"] = club
@@ -81,22 +81,21 @@ def load(clubs: dict[str, Club]) -> list[Athlete]:
 def dump(athletes, filename):
     """write athletes"""
     athlete_models = []
-    for athlete in athletes:
-        athlete_models.append(
-            AthleteModel(
-                id=athlete.id,
-                name=athlete.name,
-                surname=athlete.surname,
-                born=athlete.born,
-                sex=athlete.sex,
-                club=athlete.club.id if athlete.club is not None else None,
-            )
-        )
-
     try:
+        for athlete in athletes:
+            athlete_models.append(
+                AthleteModel(
+                    id=athlete.id,
+                    name=athlete.name,
+                    surname=athlete.surname,
+                    born=athlete.born,
+                    sex=athlete.sex,
+                    club=athlete.club.id if athlete.club is not None else None,
+                )
+            )
+
         validated = AthletesModel(version="1.0", athletes=athlete_models)
     except pydantic.ValidationError as e:
-        print(e.errors())
-        raise
+        raise ValidationError(str(e)) from e
     else:
         yaml.dump(validated.model_dump(exclude_none=True), filename)
