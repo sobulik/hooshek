@@ -31,7 +31,7 @@ class RaceModel(pydantic.BaseModel):
     sex: typing.Literal["f", "m"]
     distance: str
     slcr_name: str | None = None
-    eval: list[RaceEvaluationModel] | None = None
+    eval: list[RaceEvaluationModel] | None = pydantic.Field(default=None, min_length=1)
     start: str | None = pydantic.Field(
         default=None, pattern=r"^[0-9]{2}:[0-9]{2}:[0-9]{2}$"
     )
