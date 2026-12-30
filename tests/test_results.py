@@ -5,6 +5,30 @@ import pytest
 import typer.testing
 
 import hooshek.cli
+from hooshek.exceptions import ValidationError
+from hooshek.results.io import validate
+
+
+@pytest.mark.parametrize("time", ("00:00:00.0", "23:59:59.9"))
+def test_valid_finish_time(time):
+    finish = [{"id": "1", "time": time}]
+    assert validate(finish) == finish
+
+
+@pytest.mark.parametrize(
+    "time",
+    (
+        "00:00:0000",
+        "00:00:00x1",
+        "00:00:00.0\n",
+        "24:00:00.0",
+        "00:60:00.0",
+        "00:00:60.0",
+    ),
+)
+def test_invalid_finish_time(time):
+    with pytest.raises(ValidationError, match="Finish file does not validate"):
+        validate([{"id": "1", "time": time}])
 
 
 @pytest.mark.parametrize("ext", ("yaml", "txt"))
