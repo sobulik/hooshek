@@ -38,7 +38,7 @@ class RaceModel(pydantic.BaseModel):
     interval: RaceIntervalModel | None = None
 
     @pydantic.model_validator(mode="after")
-    def validate_ages(self) -> "RaceModel":
+    def validate_ages(self) -> typing.Self:
         if self.age_min > self.age_max:
             raise ValidationError("age_min higher than age_max for a race")
         if self.eval:

@@ -19,7 +19,7 @@ Core capabilities exposed via the `hooshek` CLI (`hooshek.cli:main`):
 
 - **Language:** Python `>=3.11` (CI tests `3.11`–`3.15`, plus `3.16` with `continue-on-error`).
 - **CLI Framework:** `typer>=0.27.2`.
-- **Data Validation:** `pydantic>=2.13.4` (for `event.yaml`, `clubs.yaml`, `athletes.yaml`) and `cerberus~=1.3.5` (for `finish.yaml` in `src/hooshek/results/io.py`).
+- **Data Validation:** `pydantic>=2.13.4` (for `event.yaml`, `clubs.yaml`, `athletes.yaml`, and `finish.yaml`).
 - **Serialization & Formatting:** `pyyaml>=6.0.2` (`safe_load` / `safe_dump`), `termtables>=0.2.4` (formatted `.txt` tables), stdlib `json` and `csv`.
 - **Packaging & Build:** `uv` with `uv_build` (`>=0.13.4, <0.14`).
 - **Quality & Testing:** `ruff>=0.15.18` (lint + format), `ty>=0.0.51` (type checker), `pytest>=9.0.3` (test runner).
@@ -51,7 +51,7 @@ Core capabilities exposed via the `hooshek` CLI (`hooshek.cli:main`):
 │   │   └── yaml.py               # yaml.safe_load / yaml.safe_dump wrappers
 │   ├── results/
 │   │   ├── category.py           # Category evaluation, finish time & rank calculation
-│   │   └── io.py                 # finish.yaml Cerberus validation + results.yaml/results.txt dump
+│   │   └── repo.py               # finish.yaml Pydantic validation + results.yaml/results.txt dump
 │   ├── startlist/
 │   │   └── io.py                 # start.yaml load + start.yaml/start.txt dump
 │   └── util/
@@ -92,7 +92,7 @@ Core capabilities exposed via the `hooshek` CLI (`hooshek.cli:main`):
 ## 6. Dependencies and Package Management
 
 - Managed exclusively with **`uv`** and **`uv.lock`**.
-- **Runtime dependencies** (`pyproject.toml`): `cerberus~=1.3.5`, `pydantic>=2.13.4`, `pyyaml>=6.0.2`, `termtables>=0.2.4`, `typer>=0.27.2`.
+- **Runtime dependencies** (`pyproject.toml`): `pydantic>=2.13.4`, `pyyaml>=6.0.2`, `termtables>=0.2.4`, `typer>=0.27.2`.
 - **Dependency groups:**
   - `lint`: `ruff>=0.15.18`
   - `test`: `pytest>=9.0.3`

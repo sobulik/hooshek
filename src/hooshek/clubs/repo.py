@@ -37,7 +37,7 @@ class ClubsModel(pydantic.BaseModel):
 
     ## id uniqueness check
     @pydantic.model_validator(mode="after")
-    def check_unique_ids(self) -> "ClubsModel":
+    def check_unique_ids(self) -> typing.Self:
         id_counter = collections.Counter(club.id for club in self.clubs)
         for club_id, count in id_counter.items():
             if count > 1:

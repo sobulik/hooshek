@@ -9,24 +9,22 @@ import typing
 
 import typer
 
-import hooshek.athletes.athlete
-import hooshek.athletes.repo
-import hooshek.clubs.repo
-import hooshek.exceptions
-import hooshek.persistence.json
-import hooshek.results.category
-import hooshek.results.io
-import hooshek.startlist.io
-
-from .event import repo as eventRepo
-from .exceptions import InvalidStateError
+from .athletes import repo as athletes_repo
+from .athletes.athlete import Athlete
+from .clubs import repo as clubs_repo
+from .event import repo as event_repo
+from .exceptions import HooshekError, InvalidStateError, ValidationError
+from .persistence import json as persistence_json
+from .results import category as results_category
+from .results import repo as results_repo
+from .startlist import repo as startlist_repo
 
 app = typer.Typer()
 
 
 @app.command()
 def clubs():
-    clubs = hooshek.clubs.repo.load()
+    clubs = clubs_repo.load()
     for club_id in sorted(clubs):
         print(clubs[club_id])
 
@@ -38,8 +36,8 @@ def athletes(
         typer.Option(help="shuffle names to anonymize and store as file <str>"),
     ] = None,
 ):
-    clubs = hooshek.clubs.repo.load()
-    aths = hooshek.athletes.repo.load(clubs)
+    clubs = clubs_repo.load()
+    aths = athletes_repo.load(clubs)
     aths = sorted(aths, key=lambda athlete: athlete.surname)
     aths = sorted(aths, key=lambda athlete: athlete.sex)
     aths = sorted(aths, key=lambda athlete: athlete.born, reverse=True)
@@ -54,16 +52,16 @@ def athletes(
                 .title()
             )
             aths[i] = dataclasses.replace(athlete, name=name, surname=surname)
-        hooshek.athletes.repo.dump(aths, shuffle)
+        athletes_repo.dump(aths, shuffle)
     else:
-        hooshek.athletes.repo.dump(aths, "athletes-sorted.yaml")
+        athletes_repo.dump(aths, "athletes-sorted.yaml")
 
 
 @app.command()
 def startlist():
-    event = eventRepo.load()
-    clubs = hooshek.clubs.repo.load()
-    aths = tuple(filter(lambda x: x.id is not None, hooshek.athletes.repo.load(clubs)))
+    event = event_repo.load()
+    clubs = clubs_repo.load()
+    aths = tuple(filter(lambda x: x.id is not None, athletes_repo.load(clubs)))
 
     startlist = {}
     startlist["name"] = event.name
@@ -128,7 +126,7 @@ def startlist():
                 if event.interval_race is not None:
                     time += event.interval_race
 
-    hooshek.startlist.io.dump(startlist, event.encoding_print)
+    startlist_repo.dump(startlist, event.encoding_print)
 
     aths = []
     for race in startlist["races"]:
@@ -177,9 +175,9 @@ def import_athletes(
         ),
     ],
 ):
-    clubs = hooshek.clubs.repo.load()
+    clubs = clubs_repo.load()
 
-    aths = hooshek.athletes.repo.load(clubs)
+    aths = athletes_repo.load(clubs)
 
     reader = csv.reader(file)
     for row in reader:
@@ -193,7 +191,7 @@ def import_athletes(
                     if row[4] in clubs:
                         replace["club"] = clubs[row[4]]
                     else:
-                        raise hooshek.exceptions.ValidationError(
+                        raise ValidationError(
                             "Club "
                             + row[4]
                             + " of athlete "
@@ -209,7 +207,7 @@ def import_athletes(
                 if row[4] in clubs:
                     club = clubs[row[4]]
                 else:
-                    raise hooshek.exceptions.ValidationError(
+                    raise ValidationError(
                         "Club "
                         + row[4]
                         + " of athlete "
@@ -221,20 +219,20 @@ def import_athletes(
                     typing.Literal["f", "m"], row[2]
                 )
             )
-            a = hooshek.athletes.athlete.Athlete(
+            a = Athlete(
                 id="0", name=row[1], surname=row[0], born=year, sex=sex, club=club
             )
             aths.append(a)
             print(f"{row} created")
 
-    hooshek.athletes.repo.dump(aths, "athletes-with-imported.yaml")
+    athletes_repo.dump(aths, "athletes-with-imported.yaml")
 
 
 @app.command("assign-bibs")
 def assign_bibs():
-    event = eventRepo.load()
-    clubs = hooshek.clubs.repo.load()
-    athletes = hooshek.athletes.repo.load(clubs)
+    event = event_repo.load()
+    clubs = clubs_repo.load()
+    athletes = athletes_repo.load(clubs)
 
     # expect no id or id == "0"
     idCounter = collections.Counter(
@@ -242,7 +240,7 @@ def assign_bibs():
     )
     for i in idCounter:
         if i != "0" and idCounter[i] > 0:
-            raise hooshek.exceptions.ValidationError(
+            raise ValidationError(
                 "Athletes file athlete id "
                 + str(i)
                 + " defined "
@@ -287,11 +285,11 @@ def assign_bibs():
     )
     for i in idCounter:
         if i == "0":
-            raise hooshek.exceptions.ValidationError(
+            raise ValidationError(
                 "Athletes file athlete id " + i + " not numerated correctly"
             )
         if idCounter[i] > 1:
-            raise hooshek.exceptions.ValidationError(
+            raise ValidationError(
                 "Athletes file athlete id "
                 + str(i)
                 + " defined "
@@ -299,36 +297,36 @@ def assign_bibs():
                 + " times"
             )
 
-    hooshek.athletes.repo.dump(athletes, "athletes-with-bibs.yaml")
+    athletes_repo.dump(athletes, "athletes-with-bibs.yaml")
 
 
 @app.command()
 def results():
-    event = eventRepo.load()
-    clubs = hooshek.clubs.repo.load()
-    start = hooshek.startlist.io.load()
-    flist = hooshek.results.io.load()
-    aths = tuple(filter(lambda x: x.id is not None, hooshek.athletes.repo.load(clubs)))
+    event = event_repo.load()
+    clubs = clubs_repo.load()
+    start = startlist_repo.load()
+    flist = results_repo.load()
+    aths = tuple(filter(lambda x: x.id is not None, athletes_repo.load(clubs)))
     results = {}
     results["name"] = event.name
     results["date"] = event.date
     results["mass"] = event.mass
     results["evals"] = []
     for race in event.races:
-        for e in hooshek.results.category.eval_categories(event.eff_year, race, True):
-            hooshek.results.category.fill_category(e, event, aths, race, start, flist)
+        for e in results_category.eval_categories(event.eff_year, race, True):
+            results_category.fill_category(e, event, aths, race, start, flist)
             results["evals"].append(e)
 
-    hooshek.results.io.dump(results, event.encoding_print)
+    results_repo.dump(results, event.encoding_print)
 
 
 @app.command("export-slcr")
 def export_slcr():
-    event = eventRepo.load()
-    clubs = hooshek.clubs.repo.load()
-    start = hooshek.startlist.io.load()
-    flist = hooshek.results.io.load()
-    aths = tuple(filter(lambda x: x.id is not None, hooshek.athletes.repo.load(clubs)))
+    event = event_repo.load()
+    clubs = clubs_repo.load()
+    start = startlist_repo.load()
+    flist = results_repo.load()
+    aths = tuple(filter(lambda x: x.id is not None, athletes_repo.load(clubs)))
 
     slcr = []
     i = 0
@@ -337,8 +335,8 @@ def export_slcr():
             continue
         i += 1
         r = {}
-        for e in hooshek.results.category.eval_categories(event.eff_year, race, False):
-            hooshek.results.category.fill_category(e, event, aths, race, start, flist)
+        for e in results_category.eval_categories(event.eff_year, race, False):
+            results_category.fill_category(e, event, aths, race, start, flist)
             r["uniqueId"] = str(i)  # string # Interní ID závodu časoměřiče
             r["resultsLayout"] = (
                 "CROSS_COUNTRY_INDIVIDUAL_MASS_START"
@@ -411,13 +409,13 @@ def export_slcr():
                 r["results"].append(a)
             slcr.append(r)
 
-    hooshek.persistence.json.dump(slcr, "slcr-export.json")
+    persistence_json.dump(slcr, "slcr-export.json")
 
 
 def main() -> None:
     try:
         app()
-    except hooshek.exceptions.HooshekError as e:
+    except HooshekError as e:
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=1)
 

@@ -1,15 +1,12 @@
-#!/usr/bin/env python3
-
 import os
 
-import hooshek.persistence.termtables
-import hooshek.persistence.yaml
+from ..persistence import termtables, yaml
 
 
 def load():
     """load start list"""
     if os.path.exists("start.yaml"):
-        raw = hooshek.persistence.yaml.load("start.yaml")
+        raw = yaml.load("start.yaml")
     else:
         raw = None
 
@@ -46,5 +43,5 @@ def dump(start, encoding_print):
             r["athletes"].append(a)
         o["races"].append(r)
 
-    hooshek.persistence.yaml.dump(o, "start.yaml")
-    hooshek.persistence.termtables.dump_start(o, "start.txt", encoding_print)
+    yaml.dump(o, "start.yaml")
+    termtables.dump_start(o, "start.txt", encoding_print)
