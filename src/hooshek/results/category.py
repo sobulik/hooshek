@@ -1,7 +1,7 @@
 import dataclasses
 import datetime
 
-from hooshek.util import util
+from ..util import util
 
 
 def eval_categories(eff_year, race, fine):

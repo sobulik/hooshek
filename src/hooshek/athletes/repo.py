@@ -28,7 +28,7 @@ class AthletesModel(pydantic.BaseModel):
 
     ## id uniqueness check
     @pydantic.model_validator(mode="after")
-    def check_unique_ids(self) -> "AthletesModel":
+    def check_unique_ids(self) -> typing.Self:
         idCounter = collections.Counter(
             x.id for x in filter(lambda x: x.id is not None, self.athletes)
         )
@@ -41,7 +41,7 @@ class AthletesModel(pydantic.BaseModel):
 
     ## unique key check
     @pydantic.model_validator(mode="after")
-    def check_unique_key(self) -> "AthletesModel":
+    def check_unique_key(self) -> typing.Self:
         uniqueCounter = collections.Counter(
             (x.name, x.surname, x.born) for x in self.athletes
         )
