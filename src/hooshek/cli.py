@@ -419,7 +419,7 @@ def main() -> None:
         app()
     except hooshek.exceptions.HooshekError as e:
         typer.echo(f"Error: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":
